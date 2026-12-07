@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大模型微调方法对比 · 八种参数高效微调</title>
+<meta name="description" content="全参数、Freeze、LoRA、QLoRA、DoRA、Adapter、Prefix Tuning、Prompt Tuning —— 八种微调方式的矢量重绘与逐项对照。">
+<link rel="stylesheet" href="./styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c746f'/%3E%3Ctext x='16' y='22' font-size='16' font-family='serif' fill='%23ebf0ed' text-anchor='middle'%3E微%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+<header class="top">
+  <a class="brand" href="#top">微调图谱<span>FINE-TUNING ATLAS</span></a>
+  <nav aria-label="目录">
+    <a href="#overview">概览</a>
+    <a href="#methods">八种方法</a>
+    <a href="#table">对照表</a>
+    <a href="#choose">怎么选</a>
+    <a href="#source">原图</a>
+  </nav>
+  <div class="tools">
+    <button class="pill" id="theme" type="button" aria-pressed="false">深色</button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="shell">
+    <section class="hero" style="border:0">
+      <p class="eyebrow">FINETUNING · 8 METHODS · PARAMETER-EFFICIENT</p>
+      <h1>大模型微调的<br><em>八种姿势</em></h1>
+      <p class="lead">同一张对照图里，八种微调方式把「可训练参数」从 <b>2310</b> 一路压到 <b>6</b>，答对率却几乎不动（79% → 82%）。这里把原图的每一格矩阵、每一条公式、每一个数字用矢量重画，并逐项说明它到底改了什么。</p>
+      <div class="stats">
+        <div><b>8</b><span>种方法</span></div>
+        <div><b>2310 → 6</b><span>可训练参数</span></div>
+        <div><b>79–82%</b><span>答对率</span></div>
+        <div><b>4</b><span>层权重矩阵</span></div>
+      </div>
+    </section>
+
+    <section id="overview">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">01 / OVERVIEW</p>
+          <h2>八张卡片，先看骨架</h2>
+        </div>
+        <p>红色＝可训练，灰色＝冻结。可训练参数越少，显存与存储越省；答对率是原图给出的对照结果。</p>
+      </div>
+      <div class="grid-8" id="cards"></div>
+    </section>
+
+    <section id="methods">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">02 / METHODS</p>
+          <h2>逐个拆开：改哪儿、为什么省</h2>
+        </div>
+        <p>每一节左边是按原图重绘的矢量图（可切换「原图对照」），右边是这条公式在做什么。</p>
+      </div>
+      <div id="method-list"></div>
+    </section>
+
+    <section id="table">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">03 / COMPARISON</p>
+          <h2>放在一张表里</h2>
+        </div>
+        <p>可训练参数与答对率直接取自原图；「改动位置」「推理开销」是对照公式后的整理。</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>方法</th><th>更新什么</th><th>可训练</th><th>答对</th><th>改动位置</th><th>推理开销</th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">可训练参数是同一模型、同一任务的相对量级，不是绝对参数规模；答对率来自原图的对照结果。</p>
+    </section>
+
+    <section id="choose">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">04 / HOW TO CHOOSE</p>
+          <h2>什么情况用哪个</h2>
+        </div>
+        <p>按手上的显存和数据量挑，不必背公式。</p>
+      </div>
+      <div class="choose">
+        <div>
+          <h3>先试 LoRA</h3>
+          <p>默认起点，<code>r=8~16</code>。权重不动、可合并、几乎无推理开销，多数任务够用。</p>
+        </div>
+        <div>
+          <h3>显存不够 → QLoRA</h3>
+          <p>基座压成 4-bit NF4，单卡也能动 7B~70B。速度略慢，效果接近 LoRA。</p>
+        </div>
+        <div>
+          <h3>LoRA 差一点 → DoRA</h3>
+          <p>把大小与方向拆开训练，参数多 25% 左右，更贴近全参数微调的表现。</p>
+        </div>
+        <div>
+          <h3>多任务热插拔 → Adapter</h3>
+          <p>每个任务一个小模块，切换时只换模块；代价是每层多一次前向。</p>
+        </div>
+        <div>
+          <h3>只改提示 → Prefix / Prompt</h3>
+          <p>参数预算极小（128 / 6）。适合生成任务、快速试验、共享同一底座。</p>
+        </div>
+        <div>
+          <h3>数据多、差异大 → 全参数 / Freeze</h3>
+          <p>任务与预训练分布差得远时，改全体权重上限最高；至少也要放开后两层。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="source" class="source">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">SOURCE / 原图</p>
+          <h2>这张图的原样</h2>
+        </div>
+        <p>全部面板（801×1102）—— 上面每张矢量图都能与它逐格对照。</p>
+      </div>
+      <a href="./originals/source.webp" target="_blank" rel="noopener noreferrer">
+        <img src="./originals/source.webp" alt="大模型微调方法对比 原图：八种方法的面板对照" loading="lazy" width="801" height="1102">
+      </a>
+      <p class="note" style="margin-top:10px">点击可在新标签页看原尺寸。矢量图重绘了标题、公式、图例、参数与矩阵结构，像素级颜色是从原图取样的。</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="shell">
+    重绘自一张中文对照图（8 面板 · 801×1102）。矢量图为逐面板重画，非原图像素复制；数值与文字保持原样。
+  </div>
+</footer>
+
+<script src="./app.js"></script>
+</body>
+</html>
