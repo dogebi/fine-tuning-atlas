@@ -209,4 +209,105 @@
     });
   }, { rootMargin: '-30% 0px -60% 0px' });
   targets.forEach(t => io.observe(t));
+
+  /* ---------- 全景 뷰어: 벡터 SVG 주입 + 줌/팬 ---------- */
+  (function viewer() {
+    const stage = document.getElementById('v-stage');
+    const canvas = document.getElementById('v-canvas');
+    const label = document.getElementById('v-zoom');
+    if (!stage || !canvas) return;
+
+    const VB_W = 1640, VB_H = 1825;
+    let s = 1, x = 0, y = 0, fit = 1, ready = false;
+
+    const apply = () => {
+      canvas.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+      label.textContent = Math.round(s * 100) + '%';
+    };
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+    const fitWidth = () => {
+      const w = stage.clientWidth;
+      fit = w / VB_W;
+      s = fit; x = 0; y = 0;
+      apply();
+    };
+
+    const fitAll = () => {
+      s = Math.min(stage.clientWidth / VB_W, stage.clientHeight / VB_H);
+      x = (stage.clientWidth - VB_W * s) / 2;
+      y = 0;
+      apply();
+    };
+
+    const zoomAt = (px, py, factor) => {
+      const next = clamp(s * factor, Math.min(fit * 0.4, 0.2), 4);
+      if (next === s) return;
+      x = px - (px - x) * (next / s);
+      y = py - (py - y) * (next / s);
+      s = next;
+      // 너무 멀리 스크롤되지 않게 경계
+      const w = VB_W * s, h = VB_H * s;
+      x = clamp(x, stage.clientWidth - w - 40, 40);
+      y = clamp(y, stage.clientHeight - h - 40, 40);
+      apply();
+    };
+
+    fetch('./svg/overview.svg')
+      .then(r => r.text())
+      .then(txt => {
+        canvas.innerHTML = txt.replace(/<\?xml[^>]*>/, '');
+        ready = true;
+        fitWidth();
+      })
+      .catch(() => { canvas.innerHTML = '<p class="vloading">矢量图载入失败</p>'; });
+
+    document.getElementById('v-in').addEventListener('click', () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.25));
+    document.getElementById('v-out').addEventListener('click', () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.25));
+    document.getElementById('v-fit').addEventListener('click', fitWidth);
+    document.getElementById('v-all').addEventListener('click', fitAll);
+    document.getElementById('v-100').addEventListener('click', () => {
+      const cx = stage.clientWidth / 2, cy = stage.clientHeight / 2;
+      const f = 1 / s;
+      x = cx - (cx - x) * f; y = cy - (cy - y) * f; s = 1; apply();
+    });
+
+    stage.addEventListener('wheel', e => {
+      if (!ready) return;
+      e.preventDefault();
+      const r = stage.getBoundingClientRect();
+      zoomAt(e.clientX - r.left, e.clientY - r.top, Math.pow(1.0016, -e.deltaY));
+    }, { passive: false });
+
+    let drag = null;
+    stage.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !ready) return;
+      drag = { x: e.clientX, y: e.clientY, ox: x, oy: y };
+      stage.classList.add('dragging');
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!drag) return;
+      x = drag.ox + (e.clientX - drag.x);
+      y = drag.oy + (e.clientY - drag.y);
+      apply();
+    });
+    const endDrag = () => { drag = null; stage.classList.remove('dragging'); };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    stage.addEventListener('dblclick', fitWidth);
+
+    stage.addEventListener('keydown', e => {
+      const step = 24;
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1.2); }
+      else if (e.key === '-') { e.preventDefault(); zoomAt(stage.clientWidth / 2, stage.clientHeight / 2, 1 / 1.2); }
+      else if (e.key === '0') { e.preventDefault(); fitWidth(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); x += step; apply(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); x -= step; apply(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); y += step; apply(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); y -= step; apply(); }
+    });
+
+    addEventListener('resize', () => { if (ready) fitWidth(); });
+  })();
 })();

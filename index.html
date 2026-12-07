@@ -120,15 +120,26 @@
     <section id="source" class="source">
       <div class="section-head">
         <div>
-          <p class="eyebrow">SOURCE / 原图</p>
+          <p class="eyebrow">SOURCE / 全景</p>
           <h2>这张图的原样</h2>
         </div>
-        <p>全部面板（801×1102）—— 上面每张矢量图都能与它逐格对照。</p>
+        <p>八张矢量图按原图 2×4 的排布拼回整张海报 —— 可缩放、可平移、点面板直达对应小节。</p>
       </div>
-      <a href="./originals/source.webp" target="_blank" rel="noopener noreferrer">
-        <img src="./originals/source.webp" alt="大模型微调方法对比 原图：八种方法的面板对照" loading="lazy" width="801" height="1102">
-      </a>
-      <p class="note" style="margin-top:10px">点击可在新标签页看原尺寸。矢量图重绘了标题、公式、图例、参数与矩阵结构，像素级颜色是从原图取样的。</p>
+      <div class="viewer" id="viewer">
+        <div class="vtools">
+          <button class="pill" id="v-out" type="button" aria-label="缩小">−</button>
+          <button class="pill" id="v-in" type="button" aria-label="放大">＋</button>
+          <button class="pill" id="v-fit" type="button">适应宽度</button>
+          <button class="pill" id="v-all" type="button">适应窗口</button>
+          <button class="pill" id="v-100" type="button">100%</button>
+          <span class="vzoom" id="v-zoom" aria-live="polite">—</span>
+          <span class="vhint">滚轮缩放 · 拖拽平移 · 点击面板跳到对应小节</span>
+        </div>
+        <div class="vstage" id="v-stage" tabindex="0" role="group" aria-label="八种微调方法全景矢量图">
+          <div class="vcanvas" id="v-canvas"><p class="vloading">载入矢量全景…</p></div>
+        </div>
+      </div>
+      <p class="note" style="margin-top:10px">整张图由上面八张矢量图拼成（1640×1825 矢量画布），任何缩放比例下都保持清晰；每个面板可点进对应小节。<a href="./originals/source.webp" target="_blank" rel="noopener noreferrer">原始截图（801×1102）↗</a></p>
     </section>
   </div>
 </main>
